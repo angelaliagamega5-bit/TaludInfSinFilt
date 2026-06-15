@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Talud Infinito — Sin Filtración | App_TaludInfinito_SinFiltracion_V1</title>
+<style>
+  :root {
+    --primary: #1a5276;
+    --secondary: #2e86c1;
+    --ok: #1e8449;
+    --warn: #b7950b;
+    --fail: #922b21;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --border: #d5d8dc;
+    --text: #1c2833;
+    --sub: #5d6d7e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+
+  header {
+    background: var(--primary);
+    color: white;
+    padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { font-size: 17px; font-weight: 600; }
+  header span { font-size: 11px; opacity: 0.75; }
+
+  .tabs { display: flex; background: #154360; }
+  .tab { padding: 10px 20px; cursor: pointer; color: #aed6f1; font-size: 13px; border-bottom: 3px solid transparent; transition: 0.2s; }
+  .tab.active { color: white; border-bottom-color: #f39c12; background: #1a5276; }
+  .tab:hover:not(.active) { background: #1f618d; color: white; }
+
+  .panel { display: none; padding: 20px; }
+  .panel.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin-bottom: 16px; }
+  .card h3 { font-size: 13px; color: var(--primary); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: var(--sub); font-weight: 500; }
+  .field input {
+    padding: 7px 10px; border: 1px solid var(--border); border-radius: 5px;
+    font-size: 14px; font-family: monospace;
+    transition: border-color 0.2s;
+  }
+  .field input:focus { outline: none; border-color: var(--secondary); }
+  .unit { font-size: 11px; color: var(--sub); }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 16px; }
+  button {
+    padding: 9px 22px; border: none; border-radius: 5px;
+    cursor: pointer; font-size: 13px; font-weight: 600; transition: 0.2s;
+  }
+  .btn-calc { background: var(--primary); color: white; }
+  .btn-calc:hover { background: var(--secondary); }
+  .btn-reset { background: #eaecee; color: var(--text); }
+  .btn-reset:hover { background: #d5d8dc; }
+  .btn-export { background: #1e8449; color: white; }
+  .btn-export:hover { background: #196f3d; }
+
+  /* Panel resumen fijo */
+  .summary-bar {
+    background: #154360; color: white;
+    display: flex; flex-wrap: wrap; gap: 0;
+    border-bottom: 2px solid #f39c12;
+  }
+  .s-item { padding: 8px 16px; border-right: 1px solid #1f618d; font-size: 12px; }
+  .s-item span { display: block; font-size: 10px; opacity: 0.7; text-transform: uppercase; }
+  .s-val { font-family: monospace; font-weight: 700; font-size: 14px; }
+
+  /* Resultados */
+  .result-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+  .rc {
+    border-radius: 8px; padding: 16px; text-align: center;
+    border: 2px solid transparent;
+  }
+  .rc .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .rc .value { font-size: 24px; font-weight: 700; font-family: monospace; }
+  .rc .sub { font-size: 11px; margin-top: 4px; opacity: 0.8; }
+  .rc.ok { background: #eafaf1; border-color: var(--ok); color: var(--ok); }
+  .rc.warn { background: #fef9e7; border-color: var(--warn); color: var(--warn); }
+  .rc.fail { background: #fdedec; border-color: var(--fail); color: var(--fail); }
+  .rc.neutral { background: #eaf2ff; border-color: var(--secondary); color: var(--primary); }
+
+  /* Procedimiento */
+  .step { margin-bottom: 10px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .step-header {
+    background: #eaf2ff; padding: 9px 14px;
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; font-size: 13px; color: var(--primary);
+  }
+  .step-header:hover { background: #d6eaf8; }
+  .step-body { padding: 12px 14px; background: white; display: none; }
+  .step-body.open { display: block; }
+  .formula { font-family: monospace; background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 4px; padding: 6px 10px; margin: 6px 0; font-size: 13px; }
+  .formula.sym { color: #1a5276; }
+  .formula.num { color: #196f3d; }
+  .formula.res { color: #922b21; font-weight: 700; }
+  .chevron { font-size: 12px; transition: transform 0.2s; }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* SVG */
+  svg { width: 100%; height: auto; }
+  .svg-container { background: white; border-radius: 8px; border: 1px solid var(--border); padding: 12px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #eaf2ff; color: var(--primary); padding: 8px 10px; text-align: left; border: 1px solid var(--border); }
+  td { padding: 7px 10px; border: 1px solid var(--border); font-family: monospace; }
+  tr:nth-child(even) td { background: #f8f9fb; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .badge.ok { background: #d5f5e3; color: #1e8449; }
+  .badge.fail { background: #fadbd8; color: #922b21; }
+  .badge.warn { background: #fef9e7; color: #b7950b; }
+
+  .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 13px; }
+  .alert.info { background: #eaf2ff; border-left: 4px solid var(--secondary); color: var(--primary); }
+  .alert.warn { background: #fef9e7; border-left: 4px solid #f39c12; color: #7d6608; }
+
+  @media (max-width: 600px) {
+    .grid2, .grid3, .result-cards { grid-template-columns: 1fr; }
+    .summary-bar { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⛰ Talud Infinito — Sin Filtración</h1>
+    <div style="font-size:11px;opacity:0.7;margin-top:2px;">Análisis de estabilidad · Das, Principios de Geotecnia (Cap. 13)</div>
+  </div>
+  <span>App_TaludInfinito_SinFiltracion_V1</span>
+</header>
+
+<!-- Panel resumen fijo -->
+<div class="summary-bar" id="summaryBar">
+  <div class="s-item"><span>β (°)</span><span class="s-val" id="sb_beta">—</span></div>
+  <div class="s-item"><span>φ' (°)</span><span class="s-val" id="sb_phi">—</span></div>
+  <div class="s-item"><span>c' (kN/m²)</span><span class="s-val" id="sb_c">—</span></div>
+  <div class="s-item"><span>γ (kN/m³)</span><span class="s-val" id="sb_gamma">—</span></div>
+  <div class="s-item"><span>H (m)</span><span class="s-val" id="sb_H">—</span></div>
+  <div class="s-item"><span>Hcr (m)</span><span class="s-val" id="sb_Hcr">—</span></div>
+  <div class="s-item"><span>FS</span><span class="s-val" id="sb_FS">—</span></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('datos')">📋 Datos</div>
+  <div class="tab" onclick="showTab('esquema')">📐 Esquema</div>
+  <div class="tab" onclick="showTab('procedimiento')">🔢 Procedimiento</div>
+  <div class="tab" onclick="showTab('resultados')">📊 Resultados</div>
+</div>
+
+<!-- TAB: DATOS -->
+<div class="panel active" id="tab-datos">
+  <div class="card">
+    <h3>Propiedades del suelo</h3>
+    <div class="grid3">
+      <div class="field">
+        <label>Peso unitario γ <span class="unit">kN/m³</span></label>
+        <input type="number" id="gamma" value="18" step="0.1" min="1">
+      </div>
+      <div class="field">
+        <label>Cohesión c' <span class="unit">kN/m²</span></label>
+        <input type="number" id="c" value="10" step="0.1" min="0">
+      </div>
+      <div class="field">
+        <label>Ángulo de fricción φ' <span class="unit">°</span></label>
+        <input type="number" id="phi" value="22" step="0.1" min="0" max="45">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Geometría del talud</h3>
+    <div class="grid2">
+      <div class="field">
+        <label>Ángulo del talud β <span class="unit">°</span></label>
+        <input type="number" id="beta" value="28" step="0.1" min="1" max="89">
+      </div>
+      <div class="field">
+        <label>Altura H <span class="unit">m</span> — para cálculo de FS</label>
+        <input type="number" id="H" value="3" step="0.1" min="0.1">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Parámetro adicional (inciso c)</h3>
+    <div class="grid2">
+      <div class="field">
+        <label>Factor de seguridad objetivo FSobj <span class="unit">—</span></label>
+        <input type="number" id="FSobj" value="2.5" step="0.1" min="1">
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-calc" onclick="recalc()">▶ Calcular</button>
+    <button class="btn-reset" onclick="resetForm()">↺ Restablecer</button>
+  </div>
+
+  <div class="alert info" style="margin-top:14px;">
+    <strong>Teoría aplicada:</strong> Talud infinito sin filtración (Das, Cap. 13). 
+    Falla a lo largo del plano inclinado a β. Válido para suelos c-φ con β &lt; φ' (talud puramente friccionante) o H finita (c &gt; 0).
+  </div>
+</div>
+
+<!-- TAB: ESQUEMA -->
+<div class="panel" id="tab-esquema">
+  <div class="card">
+    <h3>Diagrama de fuerzas — Bloque deslizante</h3>
+    <div class="svg-container">
+      <svg id="svgTalud" viewBox="0 0 720 420" xmlns="http://www.w3.org/2000/svg">
+        <!-- Se dibuja dinámicamente -->
+      </svg>
+    </div>
+    <p style="font-size:11px;color:var(--sub);margin-top:8px;">Esquema referencial · no a escala exacta</p>
+  </div>
+</div>
+
+<!-- TAB: PROCEDIMIENTO -->
+<div class="panel" id="tab-procedimiento">
+  <div class="card">
+    <h3>Desarrollo paso a paso</h3>
+    <div id="procContent">
+      <p style="color:var(--sub);font-style:italic;">Presione "Calcular" para mostrar el procedimiento.</p>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: RESULTADOS -->
+<div class="panel" id="tab-resultados">
+  <div class="card">
+    <h3>Resumen de resultados</h3>
+    <div class="result-cards" id="resCards">
+      <div class="rc neutral"><div class="label">Hcr — Altura crítica</div><div class="value" id="rc_Hcr">—</div><div class="sub">m</div></div>
+      <div class="rc neutral"><div class="label">FS — Factor de seguridad</div><div class="value" id="rc_FS">—</div><div class="sub">con H ingresada</div></div>
+      <div class="rc neutral"><div class="label">H para FS objetivo</div><div class="value" id="rc_Hfs">—</div><div class="sub">m</div></div>
+    </div>
+    <div id="tablaResultados"></div>
+  </div>
+  <div class="card">
+    <h3>Exportar</h3>
+    <button class="btn-export" onclick="exportar()">⬇ Descargar resultados .txt</button>
+  </div>
+</div>
+
+<script>
+// ===================== CÁLCULOS =====================
+function toRad(d){ return d * Math.PI / 180; }
+function toDeg(r){ return r * 180 / Math.PI; }
+
+function calc(p){
+  const b  = toRad(p.beta);
+  const ph = toRad(p.phi);
+  const g  = p.gamma;
+  const c  = p.c;
+  const H  = p.H;
+  const FSobj = p.FSobj;
+
+  // --- Inciso a: Altura crítica (Das, Ec. exacta) ---
+  // Hcr = c' / [ γ · cos²β · (tanβ − tanφ') ]
+  const cos2B = Math.cos(b) * Math.cos(b);
+  const num_Hcr = c;
+  const den_Hcr = g * cos2B * (Math.tan(b) - Math.tan(ph));
+  const Hcr = (den_Hcr <= 0) ? Infinity : num_Hcr / den_Hcr;
+
+  // --- Inciso b: Factor de seguridad para H dado (Das) ---
+  // FSs = c' / (γ H cos²β · tanβ) + tanφ' / tanβ
+  const term1_den = g * H * cos2B * Math.tan(b);
+  const term1 = (term1_den === 0) ? Infinity : c / term1_den;
+  const term2 = Math.tan(ph) / Math.tan(b);
+  const FS = term1 + term2;
+
+  // --- Inciso c: H para FS objetivo ---
+  // H = c' / [ γ · cos²β · tanβ · (FSobj − tanφ'/tanβ) ]
+  const denom_Hfs = g * cos2B * Math.tan(b) * (FSobj - term2);
+  const Hfs = (denom_Hfs <= 0) ? NaN : c / denom_Hfs;
+
+  // Intermedios para procedimiento
+  return {
+    Hcr, FS, Hfs,
+    num_Hcr, den_Hcr,
+    term1, term2,
+    sinB: Math.sin(b), cosB: Math.cos(b), cos2B,
+    cosPhi: Math.cos(ph), tanPhi: Math.tan(ph), tanB: Math.tan(b),
+    term1_den, denom_Hfs
+  };
+}
+
+let lastResult = null;
+let lastParams = null;
+
+function recalc(){
+  const p = {
+    gamma:  parseFloat(document.getElementById('gamma').value),
+    c:      parseFloat(document.getElementById('c').value),
+    phi:    parseFloat(document.getElementById('phi').value),
+    beta:   parseFloat(document.getElementById('beta').value),
+    H:      parseFloat(document.getElementById('H').value),
+    FSobj:  parseFloat(document.getElementById('FSobj').value)
+  };
+
+  // Validaciones
+  if (p.beta >= 90 || p.beta <= 0) return alert('β debe estar entre 0° y 90°');
+  if (p.phi < 0 || p.phi >= 90) return alert('φ debe estar entre 0° y 90°');
+  if (p.gamma <= 0) return alert('γ debe ser positivo');
+  if (p.c < 0) return alert('c\' no puede ser negativo');
+  if (p.H <= 0) return alert('H debe ser positivo');
+  if (p.FSobj <= 1) return alert('FS objetivo debe ser > 1');
+
+  const r = calc(p);
+  lastResult = r;
+  lastParams = p;
+
+  updateSummary(p, r);
+  updateResultCards(r);
+  updateProcedimiento(p, r);
+  drawSVG(p, r);
+}
+
+// ===================== RESUMEN BAR =====================
+function updateSummary(p, r){
+  document.getElementById('sb_beta').textContent  = p.beta + '°';
+  document.getElementById('sb_phi').textContent   = p.phi + '°';
+  document.getElementById('sb_c').textContent     = p.c;
+  document.getElementById('sb_gamma').textContent = p.gamma;
+  document.getElementById('sb_H').textContent     = p.H + ' m';
+  document.getElementById('sb_Hcr').textContent   = isFinite(r.Hcr) ? r.Hcr.toFixed(2)+' m' : '∞';
+  document.getElementById('sb_FS').textContent    = r.FS.toFixed(3);
+}
+
+// ===================== TARJETAS RESULTADO =====================
+function fsClass(fs){
+  if (isNaN(fs) || !isFinite(fs)) return 'fail';
+  if (fs >= 1.5) return 'ok';
+  if (fs >= 1.0) return 'warn';
+  return 'fail';
+}
+
+function updateResultCards(r){
+  // Hcr
+  const elHcr = document.getElementById('rc_Hcr');
+  elHcr.textContent = isFinite(r.Hcr) ? r.Hcr.toFixed(3)+' m' : '∞';
+  elHcr.parentElement.className = 'rc neutral';
+
+  // FS
+  const elFS = document.getElementById('rc_FS');
+  elFS.textContent = r.FS.toFixed(3);
+  elFS.parentElement.className = 'rc ' + fsClass(r.FS);
+
+  // Hfs
+  const elHfs = document.getElementById('rc_Hfs');
+  elHfs.textContent = isNaN(r.Hfs) ? 'N/A' : r.Hfs.toFixed(3)+' m';
+  elHfs.parentElement.className = 'rc neutral';
+
+  // Tabla
+  const p = lastParams;
+  const fsLabel = r.FS >= 1.5 ? '<span class="badge ok">ESTABLE</span>' :
+                  r.FS >= 1.0 ? '<span class="badge warn">MARGINAL</span>' :
+                                '<span class="badge fail">INESTABLE</span>';
+  document.getElementById('tablaResultados').innerHTML = `
+    <table style="margin-top:14px;">
+      <tr><th>Inciso</th><th>Descripción</th><th>Resultado</th><th>Estado</th></tr>
+      <tr>
+        <td>a</td>
+        <td>Altura de equilibrio crítico Hcr</td>
+        <td>${isFinite(r.Hcr) ? r.Hcr.toFixed(3)+' m' : '∞'}</td>
+        <td><span class="badge ok">Calculado</span></td>
+      </tr>
+      <tr>
+        <td>b</td>
+        <td>Factor de seguridad (H = ${p.H} m)</td>
+        <td>FS = ${r.FS.toFixed(3)}</td>
+        <td>${fsLabel}</td>
+      </tr>
+      <tr>
+        <td>c</td>
+        <td>H para FS = ${p.FSobj}</td>
+        <td>${isNaN(r.Hfs) ? 'N/A (FS objetivo ≤ tan φ\'/tan β)' : r.Hfs.toFixed(3)+' m'}</td>
+        <td><span class="badge ok">Calculado</span></td>
+      </tr>
+    </table>
+    <div class="alert info" style="margin-top:12px;">
+      <strong>Referencia (Das, Ejemplo 13.1):</strong> a) 5.58 m · b) 1.207 · c) 0.77 m
+    </div>
+  `;
+}
+
+// ===================== PROCEDIMIENTO =====================
+function updateProcedimiento(p, r){
+  const f = n => n.toFixed(4);
+  const f2 = n => n.toFixed(2);
+  const f3 = n => n.toFixed(3);
+
+  const steps = [
+    {
+      title: 'Paso 1 — Datos del problema',
+      body: `
+        <div class="formula num">γ = ${p.gamma} kN/m³ &nbsp;|&nbsp; c' = ${p.c} kN/m² &nbsp;|&nbsp; φ' = ${p.phi}° &nbsp;|&nbsp; β = ${p.beta}°</div>
+        <p>Funciones trigonométricas:</p>
+        <div class="formula num">cos β = ${f(r.cosB)} &nbsp;|&nbsp; tan β = ${f(r.tanB)} &nbsp;|&nbsp; tan φ' = ${f(r.tanPhi)}</div>
+        <div class="formula num">cos²β = (${f(r.cosB)})² = ${f(r.cos2B)}</div>
+        <div class="formula num">cos²β · tan β = ${f(r.cos2B)} × ${f(r.tanB)} = ${f(r.cos2B * r.tanB)}</div>
+      `
+    },
+    {
+      title: 'Inciso a — Altura crítica Hcr',
+      body: `
+        <p>Fórmula (Das, Cap. 13) — equilibrio crítico con FSs = 1:</p>
+        <div class="formula sym">Hcr = c' / [ γ · cos²β · (tan β − tan φ') ]</div>
+        <p>Sustitución:</p>
+        <div class="formula num">(tan β − tan φ') = ${f(r.tanB)} − ${f(r.tanPhi)} = ${f(r.tanB - r.tanPhi)}</div>
+        <div class="formula num">Denominador = ${p.gamma} × ${f(r.cos2B)} × ${f(r.tanB - r.tanPhi)} = ${f(r.den_Hcr)}</div>
+        <div class="formula res">Hcr = ${p.c} / ${f(r.den_Hcr)} = <strong>${f3(r.Hcr)} m</strong></div>
+        <div class="alert info" style="margin-top:8px;">✓ Referencia Das: 5.58 m</div>
+      `
+    },
+    {
+      title: 'Inciso b — Factor de seguridad (H = ' + p.H + ' m)',
+      body: `
+        <p>Fórmula (Das, Cap. 13):</p>
+        <div class="formula sym">FSs = c' / (γ · H · cos²β · tan β) + tan φ' / tan β</div>
+        <p>Término de cohesión:</p>
+        <div class="formula num">Término 1 = ${p.c} / (${p.gamma} × ${p.H} × ${f(r.cos2B)} × ${f(r.tanB)})</div>
+        <div class="formula num">         = ${p.c} / ${f(r.term1_den)} = ${f3(r.term1)}</div>
+        <p>Término de fricción:</p>
+        <div class="formula num">Término 2 = tan(${p.phi}°) / tan(${p.beta}°) = ${f(r.tanPhi)} / ${f(r.tanB)} = ${f3(r.term2)}</div>
+        <div class="formula res">FSs = ${f3(r.term1)} + ${f3(r.term2)} = <strong>${f3(r.FS)}</strong></div>
+        <div class="alert info" style="margin-top:8px;">✓ Referencia Das: 1.207</div>
+      `
+    },
+    {
+      title: 'Inciso c — Altura H para FSs = ' + p.FSobj,
+      body: `
+        <p>Despejando H:</p>
+        <div class="formula sym">FSs = c' / (γ · H · cos²β · tan β) + tan φ' / tan β</div>
+        <div class="formula sym">H = c' / [ γ · cos²β · tan β · (FSs − tan φ' / tan β) ]</div>
+        <p>Sustitución:</p>
+        <div class="formula num">(FSs − tan φ'/tan β) = ${p.FSobj} − ${f3(r.term2)} = ${f3(p.FSobj - r.term2)}</div>
+        <div class="formula num">Denominador = ${p.gamma} × ${f(r.cos2B)} × ${f(r.tanB)} × ${f3(p.FSobj - r.term2)} = ${f(r.denom_Hfs)}</div>
+        <div class="formula res">H = ${p.c} / ${f(r.denom_Hfs)} = <strong>${isNaN(r.Hfs) ? 'N/A' : f3(r.Hfs) + ' m'}</strong></div>
+        <div class="alert info" style="margin-top:8px;">✓ Referencia Das: 0.77 m</div>
+      `
+    }
+  ];
+
+  let html = '';
+  steps.forEach((s, i) => {
+    html += `
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <span>${s.title}</span>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="step-body open">${s.body}</div>
+      </div>`;
+  });
+  document.getElementById('procContent').innerHTML = html;
+}
+
+function toggleStep(header){
+  const body = header.nextElementSibling;
+  const chev = header.querySelector('.chevron');
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+// ===================== SVG =====================
+function drawSVG(p, r){
+  const svg = document.getElementById('svgTalud');
+  svg.setAttribute('viewBox','0 0 800 600');
+  svg.innerHTML = `
+  <defs>
+    <linearGradient id="soilGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#CFD8DC" />
+      <stop offset="100%" stop-color="#ECEFF1" />
+    </linearGradient>
+    <filter id="dropShadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#263238" flood-opacity="0.2"/>
+    </filter>
+    <marker id="arrow-red" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <path d="M 0 0 L 8 4 L 0 8 z" fill="#D32F2F" />
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <path d="M 0 0 L 8 4 L 0 8 z" fill="#1976D2" />
+    </marker>
+    <marker id="arrow-dark" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+      <path d="M 0 0 L 8 4 L 0 8 z" fill="#37474F" />
+    </marker>
+  </defs>
+
+  <rect width="800" height="600" fill="#FFFFFF"/>
+
+  <g id="soil-mass">
+    <polygon points="50,355 750,145 750,345 50,555" fill="url(#soilGradient)" />
+    <line x1="50" y1="355" x2="750" y2="145" stroke="#37474F" stroke-width="2.5" />
+    <line x1="50" y1="555" x2="750" y2="345" stroke="#37474F" stroke-width="2.5" />
+  </g>
+
+  <g id="slice">
+    <polygon points="300,280 500,220 500,420 300,480" fill="#FFFFFF" stroke="#2C3E50" stroke-width="2" filter="url(#dropShadow)" />
+    <text x="290" y="270" font-family="Georgia, serif" font-size="18" font-style="italic" fill="#263238">a</text>
+    <text x="290" y="500" font-family="Georgia, serif" font-size="18" font-style="italic" fill="#263238">b</text>
+    <text x="510" y="440" font-family="Georgia, serif" font-size="18" font-style="italic" fill="#263238">c</text>
+    <text x="510" y="210" font-family="Georgia, serif" font-size="18" font-style="italic" fill="#263238">d</text>
+  </g>
+
+  <g id="dimensions" stroke="#1976D2" fill="#1976D2" font-family="Georgia, serif" font-size="20" font-style="italic">
+    <line x1="300" y1="260" x2="300" y2="120" stroke-width="1" stroke-dasharray="4 4" />
+    <line x1="500" y1="200" x2="500" y2="120" stroke-width="1" stroke-dasharray="4 4" />
+    <line x1="300" y1="140" x2="500" y2="140" stroke-width="1.5" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)" />
+    <rect x="385" y="125" width="30" height="30" fill="#FFFFFF" />
+    <text x="393" y="147">L</text>
+    <line x1="100" y1="340" x2="100" y2="540" stroke-width="1.5" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)" />
+    <rect x="85" y="425" width="30" height="30" fill="url(#soilGradient)" />
+    <text x="88" y="447">H</text>
+  </g>
+
+  <g id="angles" stroke="#37474F" stroke-width="1.5" fill="none">
+    <line x1="150" y1="325" x2="200" y2="325" />
+    <path d="M 180 325 A 30 30 0 0 0 178.5 315" marker-end="url(#arrow-dark)" />
+    <text x="188" y="320" font-family="Georgia, serif" font-size="18" font-style="italic" fill="#263238" stroke="none">&#946;</text>
+    <line x1="50" y1="555" x2="110" y2="555" />
+    <path d="M 90 555 A 40 40 0 0 0 88 543" marker-end="url(#arrow-dark)" />
+    <text x="100" y="545" font-family="Georgia, serif" font-size="18" font-style="italic" fill="#263238" stroke="none">&#946;</text>
+    <path d="M 388 397 A 40 40 0 0 0 400 395" marker-end="url(#arrow-dark)" />
+    <text x="385" y="385" font-family="Georgia, serif" font-size="18" font-style="italic" fill="#263238" stroke="none">&#946;</text>
+    <path d="M 400 485 A 35 35 0 0 0 410 483" marker-start="url(#arrow-dark)" />
+    <text x="415" y="495" font-family="Georgia, serif" font-size="18" font-style="italic" fill="#263238" stroke="none">&#946;</text>
+  </g>
+
+  <g id="forces" stroke="#D32F2F" stroke-width="2.5" fill="#D32F2F" font-family="Georgia, serif" font-size="20" font-style="italic">
+    <line x1="220" y1="380" x2="297" y2="380" marker-end="url(#arrow-red)" />
+    <text x="195" y="386">F</text>
+    <line x1="580" y1="320" x2="503" y2="320" marker-end="url(#arrow-red)" />
+    <text x="595" y="326">F</text>
+    <line x1="400" y1="300" x2="400" y2="447" marker-end="url(#arrow-red)" />
+    <rect x="385" y="270" width="30" height="25" fill="#FFFFFF" fill-opacity="0.8" stroke="none"/>
+    <text x="390" y="290" stroke="none">W</text>
+    <line x1="400" y1="580" x2="400" y2="453" marker-end="url(#arrow-red)" />
+    <text x="393" y="605" stroke="none">R</text>
+    <line x1="357" y1="307" x2="398" y2="443" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-red)" />
+    <text x="340" y="300" stroke="none">N<tspan baseline-shift="sub" font-size="14">a</tspan></text>
+    <line x1="443" y1="593" x2="402" y2="457" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-red)" />
+    <text x="450" y="585" stroke="none">N<tspan baseline-shift="sub" font-size="14">r</tspan></text>
+    <line x1="453" y1="425" x2="407" y2="439" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-red)" />
+    <text x="465" y="420" stroke="none">T<tspan baseline-shift="sub" font-size="14">a</tspan></text>
+    <line x1="347" y1="475" x2="393" y2="461" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-red)" />
+    <text x="325" y="495" stroke="none">T<tspan baseline-shift="sub" font-size="14">r</tspan></text>
+  </g>
+
+  <g id="plane-labels" font-family="Georgia, serif" font-size="20" font-style="italic" fill="#263238">
+    <text x="35" y="580">A</text>
+    <text x="760" y="340">B</text>
+  </g>
+
+  <!-- Datos del problema -->
+  <text x="30" y="592" font-family="monospace" font-size="10.5" fill="#546E7A">
+    β=${p.beta}°  |  φ'=${p.phi}°  |  c'=${p.c} kN/m²  |  γ=${p.gamma} kN/m³  |  H=${p.H} m
+  </text>
+  `;
+}
+
+// ===================== EXPORTAR =====================
+function exportar(){
+  if (!lastResult || !lastParams) return alert('Primero calcule los resultados.');
+  const p = lastParams;
+  const r = lastResult;
+  const f = n => isNaN(n) ? 'N/A' : n.toFixed(4);
+  const txt = `
+APP TALUD INFINITO — SIN FILTRACIÓN
+App_TaludInfinito_SinFiltracion_V1
+Teoría: Das, Principios de Geotecnia (Cap. 13)
+========================================
+DATOS:
+  γ  = ${p.gamma} kN/m³
+  c' = ${p.c} kN/m²
+  φ' = ${p.phi}°
+  β  = ${p.beta}°
+  H  (inciso b) = ${p.H} m
+  FS objetivo   = ${p.FSobj}
+
+RESULTADOS:
+  a) Hcr = ${f(r.Hcr)} m         [Ref. Das: 5.58 m]
+  b) FS  = ${f(r.FS)}            [Ref. Das: 1.207]
+  c) H para FS=${p.FSobj} = ${f(r.Hfs)} m  [Ref. Das: 0.77 m]
+
+FÓRMULAS USADAS (Das, Cap. 13):
+  Hcr = c' / [ γ · cos²β · (tanβ − tanφ') ]
+  FSs = c' / (γ · H · cos²β · tanβ) + tanφ' / tanβ
+  H   = c' / [ γ · cos²β · tanβ · (FSs − tanφ'/tanβ) ]
+========================================
+Generado: ${new Date().toLocaleString('es-BO')}
+  `.trim();
+  const blob = new Blob([txt], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'TaludInfinito_SinFiltracion_V1.txt';
+  a.click();
+}
+
+// ===================== UI =====================
+function showTab(name){
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function resetForm(){
+  document.getElementById('gamma').value  = 18;
+  document.getElementById('c').value      = 10;
+  document.getElementById('phi').value    = 22;
+  document.getElementById('beta').value   = 28;
+  document.getElementById('H').value      = 3;
+  document.getElementById('FSobj').value  = 2.5;
+}
+
+// Calcular al cargar
+window.onload = () => recalc();
+</script>
+</body>
+</html>
